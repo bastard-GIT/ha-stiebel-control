@@ -2,7 +2,7 @@
 
 > **AI assistance (WPL-A 07 branches only):** The changes of these branches for the WPL-A 07 (signals, debug hooks, network packages) were created with AI assistance (Claude by Anthropic) and tested on the author's own device. The upstream content is not affected.
 
-Requires ESPHome 2026.9.0 or newer. CI uses ESPHome 2026.10.1.
+Requires ESPHome 2026.9.0 or newer. CI uses ESPHome 2026.11.0.
 OTA migration uses a password-compatible stepping-stone before encryption is required.
 For installed devices, follow the [release-based migration instructions](docs/INSTALLATION.md#ota-encryption-migration)
 before moving to an encryption-required release.

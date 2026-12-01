@@ -36,6 +36,7 @@
 #include "model_profile.h"
 #include "language_select.h"
 #include "can_members.h"   // CanMember, CanMembers[], CanMemberType, SignalRequest
+#include "wpl9_observed_counters.h"
 #include "signal_route.h"
 #include "mqtt_publish.h"
 #include "can_io.h"
@@ -53,6 +54,7 @@
 #include "set_commands.h"
 #include "fault_list.h"
 #include "republish.h"
+#include "wpm_display_counters.h"
 
 // ============================================================================
 // COMPILE-TIME STRING HASHING FOR FAST SIGNAL DISPATCH
@@ -162,6 +164,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
     // -255 = the device does not provide this value: count it for the poll
     // back-off and create no HA entity until a real value has been seen.
     if (value == "-255") {
+        if (kModel.wpmDisplayCounters) handleWpmDisplayCounter(cm, ei, value);
         uint8_t& streak = invalidStreak[key];
         if (streak < 255) streak++;
         if (streak >= 3) {
@@ -188,6 +191,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
         return;
     }
 #endif
+    if (kModel.wpmDisplayCounters && !handleWpmDisplayCounter(cm, ei, value)) return;
 
     // Invert boolean logic for EVU_SPERRE_AKTIV signal
     // CAN: 1 = lock inactive (off), 0 = lock active (on)
@@ -548,7 +552,12 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
 #endif
 
         // WPL-A 07: energy and COP come from energy_counters.h
-#if !defined(HA_CONTROLLER_WPLA)
+#if !defined(HA_CONTROLLER_WPLA) || defined(HA_HAS_WPM_DISPLAY_COUNTERS)
+
+        case hash("WAERMEERTRAG_2WE_WW_SUM_KWH"):
+        case hash("WAERMEERTRAG_2WE_HEIZ_SUM_KWH"):
+            if (kModel.wpmDisplayCounters) storeWpmDisplayEnergy(cm, signalName, value);
+            break;
         case HASH_EL_AUFNAHMELEISTUNG_HEIZ:
         case HASH_EL_AUFNAHMELEISTUNG_WW:
         case HASH_WAERMEERTRAG_2WE_WW:
@@ -567,6 +576,10 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
         case HASH_WAERMEERTRAG_HEIZ_TAG_KWH:
         case HASH_WAERMEERTRAG_WW_TAG_WH:
         case HASH_WAERMEERTRAG_WW_TAG_KWH:
+            if (kModel.wpmDisplayCounters) {
+                storeWpmDisplayEnergy(cm, signalName, value);
+                break;
+            }
             storeCOPEnergyValue(signalName, value);
             storeCOPEnergyValueMember(cm.Name, signalName, value);
             updateCOPCalculations();
@@ -612,7 +625,7 @@ void processAndUpdate(uint32_t can_id, const std::vector<uint8_t> &msg)
 #endif
     // Bus analysis answers (can_raw.h: raw read/write, then bus_scan.h) are consumed before the normal decoding
     if (handleBusAnalysisFrame(can_id, msg)) return;
-#if defined(HA_CONTROLLER_WPLA)
+#if defined(HA_CONTROLLER_WPLA) && !defined(HA_HAS_WPM_DISPLAY_COUNTERS)
     // Energy registers 0x091a-0x0931 are handled only by energy_counters.h
     // (combined MWh+kWh values); no separate entities per register part.
     if (energy::on_frame(can_id, msg))

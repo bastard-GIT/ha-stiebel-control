@@ -26,6 +26,16 @@
 #ifndef SIGNAL_REQUESTS_BASE_H
 #define SIGNAL_REQUESTS_BASE_H
 
+#include "model_profile.h"
+
+#if defined(HA_HAS_WPM_DISPLAY_COUNTERS)
+#define ELECTRIC_ENERGY_MEMBER cm_heizmodul_wpl
+#define THERMAL_ENERGY_MEMBER  cm_heizmodul_wpl
+#else
+#define ELECTRIC_ENERGY_MEMBER cm_heizmodul
+#define THERMAL_ENERGY_MEMBER  cm_heizmodul
+#endif
+
 // 0x0074 is EVU_FREIGABE on WPL-A (not inverted).
 #if defined(HA_CONTROLLER_WPLA)
 #define SIGNAL_REQUEST_EVU {"EVU_FREIGABE", FREQ_1MIN, cm_manager},
@@ -33,59 +43,55 @@
 #define SIGNAL_REQUEST_EVU {"EVU_SPERRE_AKTIV", FREQ_1MIN, cm_manager},
 #endif
 
-// Energy sum counters (MWh) on HEIZMODUL. Not used for WPL-A 07: energy_counters.h
-// reads its energy registers itself, so the expansion is empty there.
-#if defined(HA_CONTROLLER_WPLA)
+// Energy sum counters (MWh). Not used for WPL-A 07 without the WPM display counters:
+// energy_counters.h reads its energy registers itself, so the expansion is empty there.
+#if defined(HA_CONTROLLER_WPLA) && !defined(HA_HAS_WPM_DISPLAY_COUNTERS)
 #define SIGNAL_REQUEST_ENERGY_SUM
 #else
 #define SIGNAL_REQUEST_ENERGY_SUM \
-    {"EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", FREQ_10MIN, cm_heizmodul}, \
-    {"EL_AUFNAHMELEISTUNG_WW_SUM_MWH",   FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_WW_SUM_MWH",          FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_HEIZ_SUM_MWH",        FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_2WE_WW_SUM_MWH",      FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_2WE_HEIZ_SUM_MWH",    FREQ_10MIN, cm_heizmodul},
+    {"EL_AUFNAHMELEISTUNG_HEIZ_SUM_MWH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER}, \
+    {"EL_AUFNAHMELEISTUNG_WW_SUM_MWH",   FREQ_10MIN, ELECTRIC_ENERGY_MEMBER}, \
+    {"WAERMEERTRAG_WW_SUM_MWH",          FREQ_10MIN, THERMAL_ENERGY_MEMBER}, \
+    {"WAERMEERTRAG_HEIZ_SUM_MWH",        FREQ_10MIN, THERMAL_ENERGY_MEMBER}, \
+    {"WAERMEERTRAG_2WE_WW_SUM_MWH",      FREQ_10MIN, THERMAL_ENERGY_MEMBER}, \
+    {"WAERMEERTRAG_2WE_HEIZ_SUM_MWH",    FREQ_10MIN, THERMAL_ENERGY_MEMBER},
 #endif
 
-#define SIGNAL_REQUESTS_BASE \
-    \
-    /* -------------------------------------------------------------------- */ \
-    /* DATE AND TIME                                                         */ \
-    /* -------------------------------------------------------------------- */ \
-    {"JAHR",    FREQ_1MIN, cm_manager}, \
-    {"MONAT",   FREQ_1MIN, cm_manager}, \
-    {"TAG",     FREQ_1MIN, cm_manager}, \
-    {"STUNDE",  FREQ_1MIN, cm_manager}, \
-    {"MINUTE",  FREQ_1MIN, cm_manager}, \
-    {"SEKUNDE", FREQ_1MIN, cm_manager}, \
-    \
-    /* -------------------------------------------------------------------- */ \
-    /* OPERATING STATE                                                       */ \
-    /* -------------------------------------------------------------------- */ \
-    SIGNAL_REQUEST_EVU \
-    {"PROGRAMMSCHALTER", FREQ_10MIN, cm_manager},   \
-    {"SOMMERBETRIEB",    FREQ_1MIN,  cm_manager},   \
-    {"VERDICHTER",       FREQ_30S,   cm_heizmodul}, \
-    \
-    /* -------------------------------------------------------------------- */ \
-    /* ENERGY COUNTERS — required for COP calculations                      */ \
-    /* -------------------------------------------------------------------- */ \
-    SIGNAL_REQUEST_ENERGY_SUM
+#define SIGNAL_REQUESTS_BASE                                                                                                                                                                                                              \
+                                                                                                                                                                                                                                          \
+    /* -------------------------------------------------------------------- */                                                                                                                                                            \
+    /* DATE AND TIME                                                         */                                                                                                                                                           \
+    /* -------------------------------------------------------------------- */                                                                                                                                                            \
+    {"JAHR", FREQ_1MIN, cm_manager},                                                                                                                                                                                                      \
+        {"MONAT", FREQ_1MIN, cm_manager},                                                                                                                                                                                                 \
+        {"TAG", FREQ_1MIN, cm_manager},                                                                                                                                                                                                   \
+        {"STUNDE", FREQ_1MIN, cm_manager},                                                                                                                                                                                                \
+        {"MINUTE", FREQ_1MIN, cm_manager},                                                                                                                                                                                                \
+        {"SEKUNDE", FREQ_1MIN, cm_manager},                                                                                                                                                                                               \
+                                                                                                                                                                                                                                          \
+        /* -------------------------------------------------------------------- */ /* OPERATING STATE                                                       */ /* -------------------------------------------------------------------- */ \
+        SIGNAL_REQUEST_EVU \
+        {"PROGRAMMSCHALTER", FREQ_10MIN, cm_manager},                                                                                                                                                                                     \
+        {"SOMMERBETRIEB", FREQ_1MIN, cm_manager},                                                                                                                                                                                         \
+        {"VERDICHTER", FREQ_30S, cm_heizmodul},                                                                                                                                                                                           \
+                                                                                                                                                                                                                                          \
+        /* -------------------------------------------------------------------- */ /* ENERGY COUNTERS — required for COP calculations                      */ /* -------------------------------------------------------------------- */  \
+        SIGNAL_REQUEST_ENERGY_SUM
 
 // Daily and total energy counters of the heat pump module (IWS), in kWh and Wh. Used by models
 // whose HEIZMODUL answers them (wpl9, wpl10ac, wpl13e/wpl18e); one definition for all (#101).
-#define SIGNAL_REQUESTS_ENERGY_IWS \
-    {"EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH", FREQ_10MIN, cm_heizmodul}, \
-    {"EL_AUFNAHMELEISTUNG_HEIZ_TAG_WH",  FREQ_10MIN, cm_heizmodul}, \
-    {"EL_AUFNAHMELEISTUNG_HEIZ_TAG_KWH", FREQ_10MIN, cm_heizmodul}, \
-    {"EL_AUFNAHMELEISTUNG_WW_SUM_KWH",   FREQ_10MIN, cm_heizmodul}, \
-    {"EL_AUFNAHMELEISTUNG_WW_TAG_WH",    FREQ_10MIN, cm_heizmodul}, \
-    {"EL_AUFNAHMELEISTUNG_WW_TAG_KWH",   FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_HEIZ_SUM_KWH",        FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_HEIZ_TAG_WH",         FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_HEIZ_TAG_KWH",        FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_WW_SUM_KWH",          FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_WW_TAG_WH",           FREQ_10MIN, cm_heizmodul}, \
-    {"WAERMEERTRAG_WW_TAG_KWH",          FREQ_10MIN, cm_heizmodul},
+#define SIGNAL_REQUESTS_ENERGY_IWS                                                \
+    {"EL_AUFNAHMELEISTUNG_HEIZ_SUM_KWH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER},     \
+        {"EL_AUFNAHMELEISTUNG_HEIZ_TAG_WH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER},  \
+        {"EL_AUFNAHMELEISTUNG_HEIZ_TAG_KWH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER}, \
+        {"EL_AUFNAHMELEISTUNG_WW_SUM_KWH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER},   \
+        {"EL_AUFNAHMELEISTUNG_WW_TAG_WH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER},    \
+        {"EL_AUFNAHMELEISTUNG_WW_TAG_KWH", FREQ_10MIN, ELECTRIC_ENERGY_MEMBER},   \
+        {"WAERMEERTRAG_HEIZ_SUM_KWH", FREQ_10MIN, THERMAL_ENERGY_MEMBER},         \
+        {"WAERMEERTRAG_HEIZ_TAG_WH", FREQ_10MIN, THERMAL_ENERGY_MEMBER},          \
+        {"WAERMEERTRAG_HEIZ_TAG_KWH", FREQ_10MIN, THERMAL_ENERGY_MEMBER},         \
+        {"WAERMEERTRAG_WW_SUM_KWH", FREQ_10MIN, THERMAL_ENERGY_MEMBER},           \
+        {"WAERMEERTRAG_WW_TAG_WH", FREQ_10MIN, THERMAL_ENERGY_MEMBER},            \
+        {"WAERMEERTRAG_WW_TAG_KWH", FREQ_10MIN, THERMAL_ENERGY_MEMBER},
 
 #endif // SIGNAL_REQUESTS_BASE_H

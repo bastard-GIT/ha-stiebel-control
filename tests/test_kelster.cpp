@@ -322,9 +322,9 @@ TEST_CASE("TranslateString: et_betriebsart Komfortbetrieb", "[kelster]") {
 }
 #else
 TEST_CASE("TranslateString: et_betriebsart Automatik", "[kelster]") {
-    const char* s = LNAME_OPT_AUTOMATIK;   // "Programmierbetrieb" on the WPM3 (wpl10ac)
+    const char* s = BetriebsartList[2].Name;
     int result = TranslateString(s, et_betriebsart);
-    CHECK(result >= 0); // Valid betriebsart index
+    CHECK(result == 0x0200);  // Valid betriebsart index
 }
 #endif
 TEST_CASE("TranslateString: et_default parses integer", "[kelster]") {

@@ -68,8 +68,13 @@ with them. A one-test-at-a-time red/green cycle is not required.
 - Changing an expected value in an existing test needs a reason in the commit
   message that names the source of the new value.
 - Coverage shows what ran, not whether a test notices a wrong result. Run mutation
-  testing on the code you changed (see Commands below); kill a surviving mutant
-  with a test, or say in the pull request why it is equivalent.
+  testing on every line your change touches, including the callers you edited,
+  not only new functions (see Commands below); kill a surviving mutant
+  with a test, or say in the pull request why it is equivalent. Without a
+  mutation tool, mutate by hand: for each changed branch or condition, break it
+  (invert, drop, return a constant), run the tests, revert, and list each mutant
+  with its result in the pull request. Reasoning about mutants without running
+  them does not count.
 - Do not weaken lint rules, thresholds or checks to make a change pass; fix the
   code. A justified exception gets a comment next to it and a note in the commit
   message. Thresholds are only ever raised.
@@ -81,11 +86,14 @@ README, `docs/`, configuration examples, the ADRs and `CHANGELOG.md`. Outdated
 documentation counts as a bug. Relative links in Markdown must point to files
 that exist.
 
-Changelog entries go under `[Unreleased]`, in the Keep a Changelog sections
-(Added, Changed, Fixed, Removed, Security). Write them for the user of the
+Changelog entries go under `[Unreleased]`, in the Keep a Changelog sections in
+this order: Added, Changed, Deprecated, Removed, Fixed, Security. Write them for the user of the
 project: what changes for them and what they have to do, not which functions
 moved. A breaking change gets an entry under "Upgrade notes" with the steps.
-Name outside contributors and link their issue or pull request. Releases, tags
+Name outside contributors and link their issue or pull request: write the issue
+reference with your entry (on GitHub a link; on Forgejo the bare `#N`, because a
+link would put the forge's host name into the repository), and add your handle and the pull request link to it as soon
+as the pull request exists. Releases, tags
 and version numbers are the maintainer's
 ([release standard](https://github.com/bullitt186/repo-kit/blob/main/docs/RELEASING.md)).
 
@@ -183,6 +191,7 @@ above it. The shared configuration is only the build flags, `config.h` (`HA_TOPI
 
 | Module | Owns |
 |---|---|
+| `wpl9_observed_counters.h` | Pure split-counter pairing and register constants |
 | `signal_route.h` | `SignalRoute`/`resolveSignalRoute()`, `isWpmw2Model()`, `elsterNameHash()`, `signalKey()` (pure C++) |
 | `mqtt_publish.h` | `mqttPublish()`, failure counter, publish-on-change state cache, `publishMqttState()` |
 | `can_io.h` | frame decode (`processCanMessage()`), `readSignal()`/`writeSignal()`, read-back queue, `disableCanRequests`, frame observers `canRxObserver`/`canTxObserver`, clock/date writes |
@@ -203,6 +212,7 @@ above it. The shared configuration is only the build flags, `config.h` (`HA_TOPI
 | `set_commands.h` | `handleSetCommand()`: every `<root>/<A>/<B>/set` topic |
 | `fault_list.h` | manager fault list, `faultRemedy()` |
 | `republish.h` | discovery and state republish after an MQTT connect or HA birth message |
+| `wpm_display_counters.h` | WPM display counter integration; includes can_io, calculated and energy |
 
 **Adding code:** put it in the module that owns the data; `ha-stiebel-control.h` stays below
 800 lines. A module may include only modules higher up in this table, never one that includes
@@ -340,7 +350,8 @@ relaxed only as a justified exception, with the reason in the commit message.
 - Template sensor lambdas that only trigger reads return `{}`; the C++ side publishes values.
 - Do not change `on_frame` in the CAN files; every frame goes through `processAndUpdate()`.
 - Check `unknown`/`unavailable` in HA templates.
-- The `archive/` folder is reference only.
+- The old Rust/Cargo reference material that lived in `archive/` was removed; it is in git
+  history, tag `v2.8.0`.
 
 #### After OTA flash — mandatory checklist
 
