@@ -3905,6 +3905,8 @@ TEST_CASE("wpla_status: betriebsstatus text from BETRIEBS_STATUS bits", "[wpla_s
     CHECK(mqttFindPayload("betriebsstatus/state") == "Bereit");
 }
 
+// Fork energy path; with wpmDisplayCounters the starts come from 0x4ef0/0x4ef1 (wpl9_counter_cases.inc).
+#ifndef HA_HAS_WPM_DISPLAY_COUNTERS
 TEST_CASE("wpla_status: verdichter_starts = STARTS_H * 1000 + STARTS_L, hidden signals have no state", "[wpla_status]") {
     resetDiscoveryState();
     startsPublished = -1;
@@ -3916,6 +3918,7 @@ TEST_CASE("wpla_status: verdichter_starts = STARTS_H * 1000 + STARTS_L, hidden s
     CHECK(!mqttTopicPublished("STARTS_VERDICHTER_H/state"));
     CHECK(!mqttTopicPublished("STARTS_VERDICHTER_L/state"));
 }
+#endif
 
 TEST_CASE("wpla_status: compressor_active follows VERDICHTER bit 4", "[wpla_status]") {
     resetDiscoveryState();

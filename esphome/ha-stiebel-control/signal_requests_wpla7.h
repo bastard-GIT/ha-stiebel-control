@@ -87,13 +87,13 @@ extern const SignalRequest signalRequests[] = {
     // HEIZMODUL (0x500) - IWS registers
     // ========================================================================
 
-    {"REKUPERATORISTTEMP",                    FREQ_1MIN,  cm_heizmodul},   // 0x07a3
-    {"MESSSTROM_HOCHDRUCK",                   FREQ_1MIN,  cm_heizmodul},   // 0x07a4 mA
-    {"MESSSTROM_NIEDERDRUCK",                 FREQ_1MIN,  cm_heizmodul},   // 0x07a5 mA
-    {"VERDAMPFERISTTEMP_KOMPENSIERT",         FREQ_1MIN,  cm_heizmodul},   // 0x07a9
-    {"VORLAUFISTTEMP_WP_IWS",                 FREQ_1MIN,  cm_heizmodul},   // 0x0822
-    {"LUEFTERDREHZAHL",                       FREQ_1MIN,  cm_heizmodul},   // 0x0833 %
-    {"LEISTUNGSREDUZIERUNG_KUEHLEN",          FREQ_1MIN,  cm_heizmodul},   // 0x05d7
+    {"REKUPERATORISTTEMP",                   FREQ_1MIN,  cm_heizmodul     }, // 0x07a3
+    {"MESSSTROM_HOCHDRUCK",                  FREQ_1MIN,  cm_heizmodul     }, // 0x07a4 mA
+    {"MESSSTROM_NIEDERDRUCK",                FREQ_1MIN,  cm_heizmodul     }, // 0x07a5 mA
+    {"VERDAMPFERISTTEMP_KOMPENSIERT",        FREQ_1MIN,  cm_heizmodul     }, // 0x07a9
+    {"VORLAUFISTTEMP_WP_IWS",                FREQ_1MIN,  cm_heizmodul     }, // 0x0822
+    {"LUEFTERDREHZAHL",                      FREQ_1MIN,  cm_heizmodul     }, // 0x0833 %
+    {"LEISTUNGSREDUZIERUNG_KUEHLEN",         FREQ_1MIN,  cm_heizmodul     }, // 0x05d7
 
     // ========================================================================
     // HEIZMODUL_WPL (0x514) - compressor, inverter, refrigerant circuit
@@ -108,11 +108,11 @@ extern const SignalRequest signalRequests[] = {
     {"LAUFZEIT_DHC1",                         FREQ_10MIN, cm_heizmodul_wpl},   // aux heater 1 runtime
     {"LAUFZEIT_DHC2",                         FREQ_10MIN, cm_heizmodul_wpl},   // aux heater 2 runtime
     {"LZ_DHC12",                              FREQ_10MIN, cm_heizmodul_wpl},   // aux heater 1+2 runtime
-    {"STARTS_VERDICHTER_H",                   FREQ_10MIN, cm_heizmodul_wpl},   // compressor starts (thousands)
-    {"STARTS_VERDICHTER_L",                   FREQ_10MIN, cm_heizmodul_wpl},   // compressor starts (units)
-    {"LAUFZEIT_VERDICHTER_HEIZEN_WPLA",       FREQ_10MIN, cm_heizmodul_wpl},   // 0x4efb compressor heating runtime
-    {"LAUFZEIT_VERDICHTER_WW_WPLA",           FREQ_10MIN, cm_heizmodul_wpl},   // 0x4efd compressor DHW runtime
-    {"LAUFZEIT_VERDICHTER_ABTAUEN",           FREQ_10MIN, cm_heizmodul_wpl},   // 0x4f06 compressor defrost runtime
+    // Poll the thousands; its reply requests the remainder immediately (fresh pair), as for wpl9.
+    {"VERDICHTER_STARTS_K_4EF0",              FREQ_10MIN, cm_heizmodul_wpl},   // compressor starts (thousands, 0x4ef1 follows)
+    {"LAUFZEIT_VD_HEIZEN",                    FREQ_10MIN, cm_heizmodul_wpl},   // 0x4efb compressor heating runtime
+    {"LAUFZEIT_VD_WW",                        FREQ_10MIN, cm_heizmodul_wpl},   // 0x4efd compressor DHW runtime
+    {"LAUFZEIT_VD_ABTAUEN",                   FREQ_10MIN, cm_heizmodul_wpl},   // 0x4f06 compressor defrost runtime
     {"RESTSTILLSTANDSZEIT",                   FREQ_1MIN,  cm_heizmodul_wpl},   // 0x4f4e min
     // 0xabe1 on HEIZMODUL_WPL is not an EVU lock signal, therefore not polled here
     {"UMGEBUNGSTEMPERATUR_INVERTER",          FREQ_1MIN,  cm_heizmodul_wpl},   // inverter ambient temp
@@ -159,14 +159,22 @@ extern const SignalRequest signalRequests[] = {
     // BEDIENMODUL_2 - operating mode probe
     // ========================================================================
 
-    {"PROGRAMMSCHALTER",                      FREQ_10MIN, cm_bedienmodul_2},   // 0x0112 operating mode switch
+    {"PROGRAMMSCHALTER",                     FREQ_10MIN, cm_bedienmodul_2 }, // 0x0112 operating mode switch
 
     // ========================================================================
     // ROOM SETPOINTS - MANAGER, single heating circuit
     // ========================================================================
 
-    {"RAUMSOLLTEMP_I",                        FREQ_1MIN,  cm_manager},
-    {"RAUMSOLLTEMP_NACHT",                    FREQ_1MIN,  cm_manager},
+    {"RAUMSOLLTEMP_I",                       FREQ_1MIN,  cm_manager       },
+    {"RAUMSOLLTEMP_NACHT",                   FREQ_1MIN,  cm_manager       },
+
+    // ========================================================================
+    // ENERGY: WPM electricity and heat counters on 0x514 (#119, same registers as wpl9)
+    // ========================================================================
+    SIGNAL_REQUESTS_ENERGY_IWS  // daily and total energy counters (signal_requests_base.h)
+    // NHZ totals also need their kWh remainder.
+    {"WAERMEERTRAG_2WE_HEIZ_SUM_KWH",        FREQ_10MIN, cm_heizmodul_wpl },
+    {"WAERMEERTRAG_2WE_WW_SUM_KWH",          FREQ_10MIN, cm_heizmodul_wpl },
 };
 
 extern const size_t SIGNAL_REQUEST_COUNT_VALUE = sizeof(signalRequests) / sizeof(SignalRequest);

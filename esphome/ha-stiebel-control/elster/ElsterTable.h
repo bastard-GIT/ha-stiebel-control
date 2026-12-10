@@ -4235,12 +4235,12 @@ const ElsterIndex ElsterTable[] =
 #else
   { "BETRIEBS_STATUS_4EEF"                        , 0x4eef, 0               , false, false },
 #endif
-#if defined(HA_CONTROLLER_WPLA)
+#if defined(HA_CONTROLLER_WPLA) && !defined(HA_HAS_WPM_DISPLAY_COUNTERS)
   { "STARTS_VERDICHTER_H"                         , 0x4ef0, 0               , false, false },
 #else
   { "VERDICHTER_STARTS_K_4EF0"                    , 0x4ef0, 0               , false, false },
 #endif
-#if defined(HA_CONTROLLER_WPLA)
+#if defined(HA_CONTROLLER_WPLA) && !defined(HA_HAS_WPM_DISPLAY_COUNTERS)
   { "STARTS_VERDICHTER_L"                         , 0x4ef1, 0               , false, false },
 #else
   { "VERDICHTER_STARTS_4EF1"                      , 0x4ef1, 0               , false, false },
@@ -4803,9 +4803,11 @@ const ElsterMeta ElsterMetaTable[] =
   { 0x4eef, "STATUS_WPLA", LNAME_STATUS_WPLA_ROH, "sensor", "", "", "", "mdi:list-status", NULL, NULL },
   { 0x4ef9, "WW_LEG_SOLLTEMPERATUR", "Legionellen Solltemperatur", "sensor", "temperature", "°C", "", "mdi:bacteria", NULL, NULL },
   { 0x4efa, "EINGESCHALTETE_STUFEN", "Verdichterstufen", "sensor", "", "", "", "mdi:stairs", NULL, NULL },
+#ifndef HA_HAS_WPM_DISPLAY_COUNTERS
   { 0x4efb, "LAUFZEIT_VERDICHTER_HEIZEN_WPLA", "Laufzeit Verdichter Heizen", "sensor", "duration", "h", "", "mdi:timer-outline", NULL, NULL },
   { 0x4efd, "LAUFZEIT_VERDICHTER_WW_WPLA", "Laufzeit Verdichter Warmwasser", "sensor", "duration", "h", "", "mdi:timer-outline", NULL, NULL },
   { 0x4f06, "LAUFZEIT_VERDICHTER_ABTAUEN", "Laufzeit Verdichter Abtauen", "sensor", "duration", "h", "", "mdi:timer-outline", NULL, NULL },
+#endif
   { 0x4f24, "WARMWASSERBETRIEB", "Warmwasserbetrieb (roh)", "sensor", "", "", "", "mdi:water-boiler", NULL, NULL },
   { 0x4f25, "WARMWASSERHYSTERESE", "Warmwasserhysterese", "sensor", "", "K", "", "mdi:water-thermometer", NULL, NULL },
   { 0x4f28, "ANTILEGIONELLENBEHANDLUNG", "Antilegionellenbehandlung", "binary_sensor", "", "", "", "mdi:bacteria-outline", "on", "off" },
