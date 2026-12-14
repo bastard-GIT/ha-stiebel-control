@@ -49,6 +49,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Fixed
 
+- **WPL-A 07: the Delta T sensors update again.** `delta_t_continuous` and `delta_t_running` stayed on
+  their retained value, because the flow temperature was only requested from the boiler and the return
+  temperature of the CAN-B heating module (0x514, `HEIZMODUL_WPL`) was not accepted as a heat pump
+  sensor, so no flow/return pair of one measuring circuit ever completed. The model now also requests
+  `WPVORLAUFIST` from the CAN-B heating module, and `HEIZMODUL_WPL` counts as the heat pump's own
+  sensor for Delta T. Raw reads on 2026-12-14: 0x500 and 0x514 both answer flow and return.
 - Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
   when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
   Install the tools with `pip install -r requirements-ci.txt`.

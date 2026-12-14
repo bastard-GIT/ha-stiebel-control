@@ -886,6 +886,35 @@ TEST_CASE("updateSensor: Delta T inputs ignore the WPM (KESSEL/MANAGER) sensors"
     lastWpVorlaufKessel = NAN;
 }
 
+TEST_CASE("updateSensor: Delta T accepts the CAN-B heating module (HEIZMODUL_WPL) as IWS source", "[mqtt]") {
+    resetDiscoveryState();
+    lastWpVorlaufIst = NAN; lastRuecklaufIstTemp = NAN; lastWpVorlaufKessel = NAN; lastKesselRuecklaufIst = NAN;
+    const ElsterIndex* vl = GetElsterIndex("WPVORLAUFIST");
+    const ElsterIndex* rl = GetElsterIndex("RUECKLAUFISTTEMP");
+    REQUIRE(vl != nullptr);
+    REQUIRE(rl != nullptr);
+
+    // WPL-A 07: flow and return both from 0x514 (raw read 2026-12-14: 31.9 / 28.5 degC)
+    updateSensor(CanMembers[cm_heizmodul_wpl], vl, "31.9");
+    updateSensor(CanMembers[cm_heizmodul_wpl], rl, "28.5");
+    CHECK(lastWpVorlaufIst == Approx(31.9f));
+    CHECK(lastRuecklaufIstTemp == Approx(28.5f));
+    CHECK(std::isnan(lastWpVorlaufKessel));
+    CHECK(std::isnan(lastKesselRuecklaufIst));
+
+    publishDeltaTContinuous();
+    CHECK(mqttFindPayload("delta_t_continuous/state") == "3.40");
+    lastWpVorlaufIst = NAN; lastRuecklaufIstTemp = NAN;
+}
+
+TEST_CASE("publishDeltaTContinuous: KESSEL flow alone does not complete the pair (WPL-A before the fix)", "[calc]") {
+    resetDiscoveryState();
+    lastWpVorlaufIst = NAN; lastRuecklaufIstTemp = 28.5f; lastWpVorlaufKessel = 31.9f; lastKesselRuecklaufIst = NAN;
+    publishDeltaTContinuous();
+    CHECK(mqttFindPayload("delta_t_continuous/state").empty());
+    lastRuecklaufIstTemp = NAN; lastWpVorlaufKessel = NAN;
+}
+
 TEST_CASE("publishDeltaTContinuous: IWS pair wins over the WPM pair", "[calc]") {
     resetDiscoveryState();
     lastWpVorlaufIst = 30.4f; lastRuecklaufIstTemp = 27.7f;           // IWS B1 / B2

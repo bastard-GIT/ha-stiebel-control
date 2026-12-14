@@ -100,6 +100,7 @@ extern const SignalRequest signalRequests[] = {
     // ========================================================================
 
     {"RUECKLAUFISTTEMP",                      FREQ_30S,   cm_heizmodul_wpl},   // return flow temp
+    {"WPVORLAUFIST",                          FREQ_30S,   cm_heizmodul_wpl},   // flow temp, same member as the return: Delta T pair (raw read 2026-12-14: 0x500 and 0x514 answer, KESSEL has no return)
     {"HEISSGAS_TEMP",                         FREQ_30S,   cm_heizmodul_wpl},   // hot gas temp
     {"WP_VERDICHTEREINTRITTSTEMPERATUR",      FREQ_30S,   cm_heizmodul_wpl},   // 0x06d9 compressor inlet temp
     {"ANZEIGE_NIEDERDRUCK",                   FREQ_30S,   cm_heizmodul_wpl},   // low pressure

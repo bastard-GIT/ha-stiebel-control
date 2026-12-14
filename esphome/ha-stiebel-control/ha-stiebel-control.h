@@ -140,6 +140,13 @@ static bool isIgnoredOnWpl13e(const char* name) {
 // VERDICHTER-based models use (#83).
 static constexpr float COMPRESSOR_ON_VALUE = 3.0f;
 
+// Heat pump's own sensors (IWS) for Delta T: HEIZMODUL (0x500) or, on models that read the heat pump
+// circuit from the CAN-B heating module, HEIZMODUL_WPL (0x514, WPUMPE on the WPL-A 07).
+static bool isIwsMember(const CanMember &cm)
+{
+    return strcmp(cm.Name, "HEIZMODUL") == 0 || strcmp(cm.Name, CanMembers[cm_heizmodul_wpl].Name) == 0;
+}
+
 void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string &value)
 {
     // Skip empty values
@@ -310,7 +317,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
             float floatValue = strtof(value.c_str(), &endPtr);
             if (endPtr != value.c_str() && *endPtr == '\0') {
                 // Delta T: only the heat pump's own sensors (IWS); other members are not mixed in
-                if (strcmp(cm.Name, "HEIZMODUL") == 0) lastWpVorlaufIst = floatValue;
+                if (isIwsMember(cm)) lastWpVorlaufIst = floatValue;
                 else if (strcmp(cm.Name, "KESSEL") == 0) lastWpVorlaufKessel = floatValue;
                 // Delta T will be calculated and published by scheduler
             } else {
@@ -323,7 +330,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
             char* endPtr;
             float floatValue = strtof(value.c_str(), &endPtr);
             if (endPtr != value.c_str() && *endPtr == '\0') {
-                if (strcmp(cm.Name, "HEIZMODUL") == 0) lastRuecklaufIstTemp = floatValue;
+                if (isIwsMember(cm)) lastRuecklaufIstTemp = floatValue;
                 if (strcmp(cm.Name, "KESSEL") == 0) lastKesselRuecklaufIst = floatValue;
                 // Delta T will be calculated and published by scheduler
             } else {
