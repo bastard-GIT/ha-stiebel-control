@@ -23,6 +23,7 @@
     "{root}/WPUMPE/WPVORLAUFIST/state",
     "{root}/calculated/delta_t_continuous/state",
     "{root}/WPUMPE/HEISSGAS_TEMP/state",
+    "{root}/WPUMPE/ANZEIGE_HOCHDRUCK/state",
     "{root}/WPUMPE/ANZEIGE_NIEDERDRUCK/state",
     "{root}/WPUMPE/EXV_OEFFNUNGSGRAD/state",
     "{root}/WPUMPE/LAUFZEIT_VD_HEIZEN/state",

@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Added
 
+- **WPL-A 07 (`wpla7`): refrigerant high pressure.** The model polls `ANZEIGE_HOCHDRUCK` (0x07a6)
+  every 30 s from the heating module (0x514), next to the low pressure, and publishes it in bar.
+  The value matches the WPM display (2026-11-20 and 2026-11-22).
+
 - **WPL 10 AC: the fault code is visible in Home Assistant.** The model polls `FEHLERMELDUNG`
   (0x0001) once a minute from the heating module, the same source the WPL13E and TTL 33 use, and
   publishes the code as its plain text from the `ErrorList` ("Keine Stoerung" while there is no

@@ -103,6 +103,7 @@ extern const SignalRequest signalRequests[] = {
     {"WPVORLAUFIST",                          FREQ_30S,   cm_heizmodul_wpl},   // flow temp, same member as the return: Delta T pair (raw read 2026-12-14: 0x500 and 0x514 answer, KESSEL has no return)
     {"HEISSGAS_TEMP",                         FREQ_30S,   cm_heizmodul_wpl},   // hot gas temp
     {"WP_VERDICHTEREINTRITTSTEMPERATUR",      FREQ_30S,   cm_heizmodul_wpl},   // 0x06d9 compressor inlet temp
+    {"ANZEIGE_HOCHDRUCK",                     FREQ_30S,   cm_heizmodul_wpl},   // 0x07a6 high pressure, bar (display check 2026-11-20/22; raw read 2026-12-18: 0x500 and 0x514 answer)
     {"ANZEIGE_NIEDERDRUCK",                   FREQ_30S,   cm_heizmodul_wpl},   // low pressure
     {"STARTS_ABTAUUNG",                       FREQ_10MIN, cm_heizmodul_wpl},   // defrost starts
     {"ZEITDAUER_LETZTE_ABTAUUNG",             FREQ_10MIN, cm_heizmodul_wpl},   // last defrost duration
