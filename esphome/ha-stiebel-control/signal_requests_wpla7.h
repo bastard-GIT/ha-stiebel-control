@@ -87,6 +87,11 @@ extern const SignalRequest signalRequests[] = {
     // HEIZMODUL (0x500) - IWS registers
     // ========================================================================
 
+    // Delta T needs flow and return from one member: on the WPL-A both answer here
+    // (raw reads 2026-12-14, #182; KESSEL return is 0x8000). The existing KESSEL flow and
+    // HEIZMODUL_WPL return entities stay — the pair below feeds deltaTInputs().
+    {"WPVORLAUFIST",                         FREQ_30S,   cm_heizmodul     }, // flow, Delta T input
+    {"RUECKLAUFISTTEMP",                     FREQ_30S,   cm_heizmodul     }, // return, Delta T input
     {"REKUPERATORISTTEMP",                   FREQ_1MIN,  cm_heizmodul     }, // 0x07a3
     {"MESSSTROM_HOCHDRUCK",                  FREQ_1MIN,  cm_heizmodul     }, // 0x07a4 mA
     {"MESSSTROM_NIEDERDRUCK",                FREQ_1MIN,  cm_heizmodul     }, // 0x07a5 mA
@@ -100,7 +105,6 @@ extern const SignalRequest signalRequests[] = {
     // ========================================================================
 
     {"RUECKLAUFISTTEMP",                      FREQ_30S,   cm_heizmodul_wpl},   // return flow temp
-    {"WPVORLAUFIST",                          FREQ_30S,   cm_heizmodul_wpl},   // flow temp, same member as the return: Delta T pair (raw read 2026-12-14: 0x500 and 0x514 answer, KESSEL has no return)
     {"HEISSGAS_TEMP",                         FREQ_30S,   cm_heizmodul_wpl},   // hot gas temp
     {"WP_VERDICHTEREINTRITTSTEMPERATUR",      FREQ_30S,   cm_heizmodul_wpl},   // 0x06d9 compressor inlet temp
     {"ANZEIGE_HOCHDRUCK",                     FREQ_30S,   cm_heizmodul_wpl},   // 0x07a6 high pressure, bar (display check 2026-11-20/22; raw read 2026-12-18: 0x500 and 0x514 answer)

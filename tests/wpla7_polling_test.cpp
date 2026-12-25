@@ -12,6 +12,7 @@
 // 2026-11-20/22); 0x0268 answers 0x8000 on every member (raw read 2026-12-18).
 int main() {
     int electrical = 0, heat = 0, runtime = 0, parts = 0, pressure = 0;
+    bool wplVorlaufIws = false, ruecklaufIws = false;
     for (size_t i = 0; i < SIGNAL_REQUEST_COUNT_VALUE; ++i) {
         const auto& r = signalRequests[i];
         if (strncmp(r.signalName, "EL_AUFNAHMELEISTUNG_", sizeof("EL_AUFNAHMELEISTUNG_") - 1) == 0) {
@@ -36,6 +37,13 @@ int main() {
         }
         assert(strcmp(r.signalName, "MASCHINENDRUCK") != 0);
         assert(strcmp(r.signalName, "LZ_VERD_1_HEIZBETRIEB") != 0);
+        // The Delta T pair must be complete on one member (deltaTInputs() pairs flow and
+        // return of one measuring circuit): HEIZMODUL answers both on the WPL-A (#182),
+        // the KESSEL return is 0x8000. The existing KESSEL flow and HEIZMODUL_WPL return
+        // rows stay for their entities.
+        if (strcmp(r.signalName, "WPVORLAUFIST") == 0 && r.member == cm_heizmodul) wplVorlaufIws = true;
+        if (strcmp(r.signalName, "RUECKLAUFISTTEMP") == 0 && r.member == cm_heizmodul) ruecklaufIws = true;
     }
     assert(electrical == 8 && heat == 12 && runtime == 3 && parts == 1 && pressure == 2);
+    assert(wplVorlaufIws && ruecklaufIws);
 }

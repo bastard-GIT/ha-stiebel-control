@@ -82,6 +82,7 @@ constexpr uint32_t HASH_RUECKLAUFISTTEMP = hash("RUECKLAUFISTTEMP");
 constexpr uint32_t HASH_VERDICHTER = hash("VERDICHTER");
 constexpr uint32_t HASH_PUMPENSTATUS = hash("PUMPENSTATUS");
 constexpr uint32_t HASH_BETRIEBS_STATUS = hash("BETRIEBS_STATUS");
+constexpr uint32_t HASH_SCHALTFKT_IWS = hash("SCHALTFKT_IWS");
 #if defined(HA_CONTROLLER_WPLA)
 constexpr uint32_t HASH_STATUS_WPLA = hash("STATUS_WPLA");
 constexpr uint32_t HASH_STARTS_VERDICHTER_H = hash("STARTS_VERDICHTER_H");
@@ -139,13 +140,6 @@ static bool isIgnoredOnWpl13e(const char* name) {
 // above the > 2 (compressor_active) and > 1.5 (betriebsstatus) thresholds that the
 // VERDICHTER-based models use (#83).
 static constexpr float COMPRESSOR_ON_VALUE = 3.0f;
-
-// Heat pump's own sensors (IWS) for Delta T: HEIZMODUL (0x500) or, on models that read the heat pump
-// circuit from the CAN-B heating module, HEIZMODUL_WPL (0x514, WPUMPE on the WPL-A 07).
-static bool isIwsMember(const CanMember &cm)
-{
-    return strcmp(cm.Name, "HEIZMODUL") == 0 || strcmp(cm.Name, CanMembers[cm_heizmodul_wpl].Name) == 0;
-}
 
 void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string &value)
 {
@@ -317,7 +311,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
             float floatValue = strtof(value.c_str(), &endPtr);
             if (endPtr != value.c_str() && *endPtr == '\0') {
                 // Delta T: only the heat pump's own sensors (IWS); other members are not mixed in
-                if (isIwsMember(cm)) lastWpVorlaufIst = floatValue;
+                if (strcmp(cm.Name, "HEIZMODUL") == 0) lastWpVorlaufIst = floatValue;
                 else if (strcmp(cm.Name, "KESSEL") == 0) lastWpVorlaufKessel = floatValue;
                 // Delta T will be calculated and published by scheduler
             } else {
@@ -330,7 +324,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
             char* endPtr;
             float floatValue = strtof(value.c_str(), &endPtr);
             if (endPtr != value.c_str() && *endPtr == '\0') {
-                if (isIwsMember(cm)) lastRuecklaufIstTemp = floatValue;
+                if (strcmp(cm.Name, "HEIZMODUL") == 0) lastRuecklaufIstTemp = floatValue;
                 if (strcmp(cm.Name, "KESSEL") == 0) lastKesselRuecklaufIst = floatValue;
                 // Delta T will be calculated and published by scheduler
             } else {
@@ -384,7 +378,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
             // ABTAUUNGAKTIV stayed off through three defrosts on a WPL13E.
             // On WPL-A abtauung_laeuft comes from STATUS_WPLA bit 9 (status_bits.h): ZEITDAUER
             // reads 1 min after a defrost, not 0.
-            // TTL 33 answers a placeholder here, BETRIEBS_STATUS decides (#136).
+            // TTL 33 answers a placeholder here, SCHALTFKT_IWS decides (#172).
 #if !defined(HA_CONTROLLER_WPLA)
             if (!kModel.defrostFromKessel && strcmp(cm.Name, "HEIZMODUL") == 0 && value != "-255") {
                 publishCalculatedSensorDiscovery(calculatedSensors[CALC_IDX_ABTAUUNG_LAEUFT], false);
@@ -428,10 +422,11 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
 #endif
             break;
 
-        case HASH_BETRIEBS_STATUS: {
+        case HASH_BETRIEBS_STATUS:
+        case HASH_SCHALTFKT_IWS: {
 #if defined(HA_CONTROLLER_WPLA)
             // WPL-A: bit field as text (no compressor source, see compressorFromKessel)
-            if (value != "-255" && value != "-32768") {
+            if (signalHash == HASH_BETRIEBS_STATUS && value != "-255" && value != "-32768") {
                 char* endPtrW;
                 const long intValueW = strtol(value.c_str(), &endPtrW, 10);
                 if (endPtrW != value.c_str() && *endPtrW == '\0' && intValueW >= 0 && intValueW <= 0xFFFF) {
@@ -443,20 +438,22 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
 #endif
             // TTL 33 (compressorFromKessel): bit 0x0001 / 0x0002 = compressor 1 / 2 running (#131).
             // WP_PUMPENSTATUS is no source: 0x0200 / 0x0300 while running, other bits at rest.
-            // TTL 33 (defrostFromKessel): bit 0x0040 is set during a defrost (#136).
+            // TTL 33 (defrostFromKessel): SCHALTFKT_IWS bit 0x0100 is set during a defrost (#172).
+            // BETRIEBS_STATUS bit 0x0040 is no source: it is set during normal heating.
             // et_default decodes as signed short, so bit 15 gives a negative number.
-            if (!kModel.compressorFromKessel && !kModel.defrostFromKessel) break;
+            const bool isDefrostWord = signalHash == HASH_SCHALTFKT_IWS;
+            if (!(isDefrostWord ? kModel.defrostFromKessel : kModel.compressorFromKessel)) break;
             if (strcmp(cm.Name, "KESSEL") != 0 || value == "-255") break;
             char* endPtr;
             const long raw = strtol(value.c_str(), &endPtr, 10);
             if (endPtr == value.c_str() || *endPtr != '\0' || raw < -32768 || raw > 0xFFFF) break;
             const unsigned long bits = static_cast<unsigned long>(raw) & 0xFFFFUL;
-            if (kModel.compressorFromKessel)
+            if (!isDefrostWord) {
                 lastVerdichterValue = (bits & 0x3UL) ? COMPRESSOR_ON_VALUE : 0.0f;
-            if (kModel.defrostFromKessel) {
+            } else {
                 publishCalculatedSensorDiscovery(calculatedSensors[CALC_IDX_ABTAUUNG_LAEUFT], false);
                 publishCalculatedState(calculatedSensors[CALC_IDX_ABTAUUNG_LAEUFT].stateTopic,
-                                       (bits & 0x40UL) ? "on" : "off");
+                                       (bits & 0x100UL) ? "on" : "off");
             }
             break;
         }
